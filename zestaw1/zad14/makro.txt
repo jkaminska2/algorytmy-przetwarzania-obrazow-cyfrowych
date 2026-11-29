@@ -1,0 +1,47 @@
+macro "Dithering Uporz¹dkowany 3x3 (Halftone)" {
+    if (nImages == 0) {
+        exit("Otwórz najpierw obraz w skali szaroœci");
+    }
+    
+    origID = getImageID();
+    selectImage(origID);
+    run("8-bit");
+    
+    w = getWidth();
+    h = getHeight();
+    title = getTitle();
+    
+    matrix = newArray(7, 1, 5, 3, 0, 2, 4, 8, 6);
+    
+    outW = w * 3;
+    outH = h * 3;
+    newImage("Ordered Dithering 3x3 - " + title, "8-bit black", outW, outH, 1);
+    outID = getImageID();
+    
+    setBatchMode(true);
+    
+    for (y = 0; y < h; y++) {
+        for (x = 0; x < w; x++) {
+            selectImage(origID);
+            g = getPixel(x, y);
+            
+            scaledG = (g / 255.0) * 9;
+            
+            selectImage(outID);
+            
+            for (by = 0; by < 3; by++) {
+                for (bx = 0; bx < 3; bx++) {
+                    mVal = matrix[by * 3 + bx];
+                    val = 0;
+                    if (mVal < scaledG) {
+                        val = 255; // Bia³y
+                    }
+                    setPixel(x * 3 + bx, y * 3 + by, val);
+                }
+            }
+        }
+    }
+    
+    setBatchMode(false);
+    print("Dithering uporz¹dkowany 3x3 zakoñczony pomyœlnie");
+}

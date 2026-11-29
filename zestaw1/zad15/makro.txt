@@ -1,0 +1,61 @@
+macro "Dithering Bayer 4x4 (5 poziomów)" {
+    if (nImages == 0) {
+        exit("Otwórz najpierw obraz w skali szaroœci");
+    }
+    
+    origID = getImageID();
+    selectImage(origID);
+    run("8-bit");
+    
+    width = getWidth();
+    height = getHeight();
+    title = getTitle();
+    
+    newImage("Bayer 5-poziomowy - " + title, "8-bit black", width, height, 1);
+    outID = getImageID();
+    
+    setBatchMode(true);
+    
+    for (y = 0; y < height; y++) {
+        for (x = 0; x < width; x++) {
+            selectImage(origID);
+            g = getPixel(x, y);
+            
+            bx = x % 4;
+            by = y % 4;
+            
+            bVal = 0;
+            if (by == 0) {
+                if (bx == 0) bVal = 0; else if (bx == 1) bVal = 8; else if (bx == 2) bVal = 2; else bVal = 10;
+            } else if (by == 1) {
+                if (bx == 0) bVal = 12; else if (bx == 1) bVal = 4; else if (bx == 2) bVal = 14; else bVal = 6;
+            } else if (by == 2) {
+                if (bx == 0) bVal = 3; else if (bx == 1) bVal = 11; else if (bx == 2) bVal = 1; else bVal = 9;
+            } else {
+                if (bx == 0) bVal = 15; else if (bx == 1) bVal = 7; else if (bx == 2) bVal = 13; else bVal = 5;
+            }
+            
+            offset = (bVal / 15.0 - 0.5) * 64;
+            adjustedG = g + offset;
+            
+            newVal = 0;
+            if (adjustedG < 32) {
+                newVal = 0;
+            } else if (adjustedG < 96) {
+                newVal = 64;
+            } else if (adjustedG < 160) {
+                newVal = 128;
+            } else if (adjustedG < 224) {
+                newVal = 192;
+            } else {
+                newVal = 255;
+            }
+            
+            selectImage(outID);
+            setPixel(x, y, newVal);
+        }
+    }
+    
+    setBatchMode(false);
+    print("Dithering Bayer 4x4 (5 poziomów) zakoñczony pomyœlnie");
+}

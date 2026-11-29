@@ -1,0 +1,2 @@
+Kolor planu i tła jest taki sam, dlatego funkcja "Fill" i "Clear outside" wypełniła obraz tym samym kolorem.
+Ustawienie 8 bitów na piksel powoduje, że kolor wypełniający nie jest żółty, lecz szary, który pokazuje poziom jasności.

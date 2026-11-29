@@ -1,0 +1,51 @@
+macro "Efekt Puentylizmu" {
+    if (nImages == 0) {
+        exit("Otwórz najpierw obraz Ÿród³owy");
+    }
+    
+    origID = getImageID();
+    selectImage(origID);
+    width = getWidth();
+    height = getHeight();
+    title = getTitle();
+    
+    Dialog.create("Ustawienia Puentylizmu");
+    Dialog.addNumber("Liczba punktów (kropek):", 100000);
+    Dialog.addNumber("Maksymalny rozmiar kropki (px):", 10);
+    Dialog.addCheckbox("Losowy rozmiar kropek", false);
+    Dialog.show();
+    
+    numPoints = Dialog.getNumber();
+    maxSize = Dialog.getNumber();
+    randomSize = Dialog.getCheckbox();
+    
+    newImage("Puentylizm - " + title, "RGB white", width, height, 1);
+    canvasID = getImageID();
+    
+    setBatchMode(true);
+    
+    for (i = 0; i < numPoints; i++) {
+        x = floor(random() * width);
+        y = floor(random() * height);
+        
+        selectImage(origID);
+        val = getPixel(x, y);
+        
+        r = (val & 0xff0000) >> 16;
+        g = (val & 0xff00) >> 8;
+        b = val & 0xff;
+        
+        selectImage(canvasID);
+        setColor(r, g, b);
+        
+        currentSize = maxSize;
+        if (randomSize) {
+            currentSize = maxOf(2, floor(random() * maxSize + 1));
+        }
+        
+        halfSize = floor(currentSize / 2);
+        fillOval(x - halfSize, y - halfSize, currentSize, currentSize);
+    }
+    
+    setBatchMode(false);
+}

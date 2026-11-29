@@ -1,0 +1,185 @@
+macro "Skalowanie Obrazu 50x65 do 500x650" {
+    if (nImages == 0) {
+        exit("Otwórz najpierw obraz Ÿród³owy o wymiarach 50x65 pikseli");
+    }
+    
+    origID = getImageID();
+    selectImage(origID);
+    inW = getWidth();
+    inH = getHeight();
+    
+    scale = 10;
+    outW = inW * scale;
+    outH = inH * scale;
+    
+    Dialog.create("Wybierz metodê skalowania");
+    Dialog.addChoice("Metoda:", newArray(
+        "(a) Nearest Neighbor", 
+        "(b) Srednia 2 najblizszych pikseli", 
+        "(c) Interpolacja dwuliniowa (Bilinear)", 
+        "(d) Srednia ekstremow (max/min jasnosci z 4 pikseli)"
+    ));
+    Dialog.show();
+    choice = Dialog.getChoice();
+    
+    newImage("Wynik skalowania", "RGB black", outW, outH, 1);
+    outID = getImageID();
+    
+    setBatchMode(true);
+    
+    selectImage(origID);
+    R = newArray(inW * inH);
+    G = newArray(inW * inH);
+    B = newArray(inW * inH);
+    
+    for (y = 0; y < inH; y++) {
+        for (x = 0; x < inW; x++) {
+            val = getPixel(x, y);
+            idx = y * inW + x;
+            R[idx] = (val & 0xff0000) >> 16;
+            G[idx] = (val & 0xff00) >> 8;
+            B[idx] = val & 0xff;
+        }
+    }
+    
+    outR = newArray(outW * outH);
+    outG = newArray(outW * outH);
+    outB = newArray(outW * outH);
+    
+    for (Y = 0; Y < outH; Y++) {
+        for (X = 0; X < outW; X++) {
+            
+            x_src = X / scale;
+            y_src = Y / scale;
+            
+            outIdx = Y * outW + X;
+            
+            // (a) Nearest neighbor
+            if (startsWith(choice, "(a)")) {
+                nx = round(x_src);
+                ny = round(y_src);
+                if (nx >= inW) nx = inW - 1;
+                if (ny >= inH) ny = inH - 1;
+                if (nx < 0) nx = 0;
+                if (ny < 0) ny = 0;
+                
+                srcIdx = ny * inW + nx;
+                outR[outIdx] = R[srcIdx];
+                outG[outIdx] = G[srcIdx];
+                outB[outIdx] = B[srcIdx];
+            }
+            
+            // (b) Œrednia dwóch najbli¿szych pikseli
+            else if (startsWith(choice, "(b)")) {
+                x0 = floor(x_src);
+                y0 = floor(y_src);
+                dx = x_src - x0;
+                dy = y_src - y0;
+                
+                x1 = x0; y1 = y0;
+                if (dx > dy) {
+                    x1 = x0 + 1;
+                } else {
+                    y1 = y0 + 1;
+                }
+                
+                if (x0 < 0) x0 = 0; if (x0 >= inW) x0 = inW - 1;
+                if (y0 < 0) y0 = 0; if (y0 >= inH) y0 = inH - 1;
+                if (x1 < 0) x1 = 0; if (x1 >= inW) x1 = inW - 1;
+                if (y1 < 0) y1 = 0; if (y1 >= inH) y1 = inH - 1;
+                
+                idx0 = y0 * inW + x0;
+                idx1 = y1 * inW + x1;
+                
+                outR[outIdx] = (R[idx0] + R[idx1]) / 2;
+                outG[outIdx] = (G[idx0] + G[idx1]) / 2;
+                outB[outIdx] = (B[idx0] + B[idx1]) / 2;
+            }
+            
+            // (c) Interpolacja dwuliniowa
+            else if (startsWith(choice, "(c)")) {
+                x0 = floor(x_src);
+                y0 = floor(y_src);
+                x1 = x0 + 1;
+                y1 = y0 + 1;
+                
+                wx = x_src - x0;
+                wy = y_src - y0;
+                
+                if (x0 < 0) x0 = 0; if (x0 >= inW) x0 = inW - 1;
+                if (x1 < 0) x1 = 0; if (x1 >= inW) x1 = inW - 1;
+                if (y0 < 0) y0 = 0; if (y0 >= inH) y0 = inH - 1;
+                if (y1 < 0) y1 = 0; if (y1 >= inH) y1 = inH - 1;
+                
+                i00 = y0 * inW + x0;
+                i10 = y0 * inW + x1;
+                i01 = y1 * inW + x0;
+                i11 = y1 * inW + x1;
+                
+                r_top = R[i00] * (1 - wx) + R[i10] * wx;
+                r_bot = R[i01] * (1 - wx) + R[i11] * wx;
+                outR[outIdx] = r_top * (1 - wy) + r_bot * wy;
+                
+                g_top = G[i00] * (1 - wx) + G[i10] * wx;
+                g_bot = G[i01] * (1 - wx) + G[i11] * wx;
+                outG[outIdx] = g_top * (1 - wy) + g_bot * wy;
+                
+                b_top = B[i00] * (1 - wx) + B[i10] * wx;
+                b_bot = B[i01] * (1 - wx) + B[i11] * wx;
+                outB[outIdx] = b_top * (1 - wy) + b_bot * wy;
+            }
+            
+            // (d) Œrednia najwy¿szej i najni¿szej jasnoœci z 4 najbli¿szych
+            else if (startsWith(choice, "(d)")) {
+                x0 = floor(x_src);
+                y0 = floor(y_src);
+                x1 = x0 + 1;
+                y1 = y0 + 1;
+                
+                if (x0 < 0) x0 = 0; if (x0 >= inW) x0 = inW - 1;
+                if (x1 < 0) x1 = 0; if (x1 >= inW) x1 = inW - 1;
+                if (y0 < 0) y0 = 0; if (y0 >= inH) y0 = inH - 1;
+                if (y1 < 0) y1 = 0; if (y1 >= inH) y1 = inH - 1;
+                
+                p00 = y0 * inW + x0;
+                p10 = y0 * inW + x1;
+                p01 = y1 * inW + x0;
+                p11 = y1 * inW + x1;
+                
+                p_idx = newArray(p00, p10, p01, p11);
+                
+                minL = 999999; maxL = -1;
+                minIdx = p00; maxIdx = p00;
+                
+                for (k = 0; k < 4; k++) {
+                    currIdx = p_idx[k];
+                    lum = 0.299 * R[currIdx] + 0.587 * G[currIdx] + 0.114 * B[currIdx];
+                    if (lum < minL) {
+                        minL = lum;
+                        minIdx = currIdx;
+                    }
+                    if (lum > maxL) {
+                        maxL = lum;
+                        maxIdx = currIdx;
+                    }
+                }
+                
+                outR[outIdx] = (R[minIdx] + R[maxIdx]) / 2;
+                outG[outIdx] = (G[minIdx] + G[maxIdx]) / 2;
+                outB[outIdx] = (B[minIdx] + B[maxIdx]) / 2;
+            }
+        }
+    }
+    
+    selectImage(outID);
+    for (Y = 0; Y < outH; Y++) {
+        for (X = 0; X < outW; X++) {
+            outIdx = Y * outW + X;
+            col = (outR[outIdx] << 16) + (outG[outIdx] << 8) + outB[outIdx];
+            setPixel(X, Y, col);
+        }
+    }
+    
+    setBatchMode(false);
+    print("Skalowanie zakoñczone pomyœlnie metod¹: " + choice);
+}

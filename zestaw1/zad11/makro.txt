@@ -1,0 +1,119 @@
+macro "Algorytmy Ditheringu (FS i JJN)" {
+    if (nImages == 0) {
+        exit("Otwórz najpierw obraz w skali szaroœci");
+    }
+    
+    origID = getImageID();
+    selectImage(origID);
+    
+    run("8-bit");
+    width = getWidth();
+    height = getHeight();
+    title = getTitle();
+    
+    Dialog.create("Wybierz metodê ditheringu");
+    Dialog.addChoice("Algorytm i paleta:", newArray(
+        "(a) Floyd-Steinberg (1-bit, T = 91)", 
+        "(b1) Jarvis-Judice-Ninke (1-bit, T = 91)", 
+        "(b2) Jarvis-Judice-Ninke (5 poziomów z progami z zadania)"
+    ));
+    Dialog.show();
+    choice = Dialog.getChoice();
+    
+    buf = newArray(width * height);
+    for (y = 0; y < height; y++) {
+        for (x = 0; x < width; x++) {
+            buf[y * width + x] = getPixel(x, y);
+        }
+    }
+    
+    setBatchMode(true);
+    
+    for (y = 0; y < height; y++) {
+        for (x = 0; x < width; x++) {
+            idx = y * width + x;
+            oldVal = buf[idx];
+            
+            if (oldVal < 0) oldVal = 0;
+            if (oldVal > 255) oldVal = 255;
+            
+            newVal = 0;
+            
+            if (startsWith(choice, "(a)") || startsWith(choice, "(b1)")) {
+                if (oldVal < 91) {
+                    newVal = 0;     // Czerñ
+                } else {
+                    newVal = 255;   // Biel
+                }
+            } 
+            else {
+                if (oldVal < 20) {
+                    newVal = 0;
+                } else if (oldVal < 40) {
+                    newVal = 64;
+                } else if (oldVal < 60) {
+                    newVal = 128;
+                } else if (oldVal < 120) {
+                    newVal = 192;
+                } else {
+                    newVal = 255;
+                }
+            }
+            
+            err = oldVal - newVal;
+            buf[idx] = newVal;
+            
+            // 1. Floyd-Steinberg
+            if (startsWith(choice, "(a)")) {
+                if (x + 1 < width) {
+                    buf[y * width + (x + 1)] += err * 7 / 16;
+                }
+                if (x - 1 >= 0 && y + 1 < height) {
+                    buf[(y + 1) * width + (x - 1)] += err * 3 / 16;
+                }
+                if (y + 1 < height) {
+                    buf[(y + 1) * width + x] += err * 5 / 16;
+                }
+                if (x + 1 < width && y + 1 < height) {
+                    buf[(y + 1) * width + (x + 1)] += err * 1 / 16;
+                }
+            } 
+            // 2. Jarvis-Judice-Ninke (JJN)
+            else {
+                if (x + 1 < width) buf[y * width + (x + 1)] += err * 7 / 48;
+                if (x + 2 < width) buf[y * width + (x + 2)] += err * 5 / 48;
+                
+                if (y + 1 < height) {
+                    if (x - 2 >= 0) buf[(y + 1) * width + (x - 2)] += err * 3 / 48;
+                    if (x - 1 >= 0) buf[(y + 1) * width + (x - 1)] += err * 5 / 48;
+                    buf[(y + 1) * width + x] += err * 7 / 48;
+                    if (x + 1 < width) buf[(y + 1) * width + (x + 1)] += err * 5 / 48;
+                    if (x + 2 < width) buf[(y + 1) * width + (x + 2)] += err * 3 / 48;
+                }
+                
+                if (y + 2 < height) {
+                    if (x - 2 >= 0) buf[(y + 2) * width + (x - 2)] += err * 1 / 48;
+                    if (x - 1 >= 0) buf[(y + 2) * width + (x - 1)] += err * 3 / 48;
+                    buf[(y + 2) * width + x] += err * 5 / 48;
+                    if (x + 1 < width) buf[(y + 2) * width + (x + 1)] += err * 3 / 48;
+                    if (x + 2 < width) buf[(y + 2) * width + (x + 2)] += err * 1 / 48;
+                }
+            }
+        }
+    }
+    
+    newImage("Dithering - Wynik", "8-bit black", width, height, 1);
+    outID = getImageID();
+    
+    for (y = 0; y < height; y++) {
+        for (x = 0; x < width; x++) {
+            val = buf[y * width + x];
+            if (val < 0) val = 0;
+            if (val > 255) val = 255;
+            setPixel(x, y, val);
+        }
+    }
+    
+    setBatchMode(false);
+    print("Wykonano dithering pomyœlnie dla: " + choice);
+}

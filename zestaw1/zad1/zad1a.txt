@@ -1,0 +1,3 @@
+600x412 pixels - rozdzielczość obrazu (szerokość x wysokość)
+8-bit - głębia bitowa, każdy piksel to liczba 0-255 reprezentująca poziom jasności
+241K - ilość pamięci RAM zajmowana przez obraz

@@ -1,0 +1,4 @@
+oryginal:  Min=86  Max=192  Mean=153.6  StdDev=10.8
+krok 1 clipping+rozproszenie:  Min=0  Max=255  Mean=143.1  StdDev=44.9
+krok 2 wyrownanie:  Min=2  Max=255  Mean=131.0  StdDev=73.8
+krok 3 negatyw:  Min=0  Max=253  Mean=124.0  StdDev=73.8

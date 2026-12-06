@@ -1,0 +1,3 @@
+g=30   Hs=0.0412   Heq=11   Hhyper=2
+g=35   Hs=0.0544   Heq=14   Hhyper=3
+g=40   Hs=0.0733   Heq=19   Hhyper=5
